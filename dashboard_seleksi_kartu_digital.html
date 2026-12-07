@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Seleksi Kartu Ucapan Digital</title>
+<style>
+:root{--navy:#101b35;--blue:#243b68;--gold:#d7b875;--bg:#f3f5fa;--ink:#202a3b;--muted:#667085;--line:#e3e8f0;--white:#fff;--green:#16845b;--red:#bd4141}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Arial,sans-serif}
+header{background:linear-gradient(120deg,#101b35,#243b68);color:white;padding:28px max(20px,calc((100% - 1180px)/2))}
+header .eyebrow{color:#e4c98e;text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:bold}
+h1{margin:7px 0;font-size:clamp(23px,4vw,34px)}header p{margin:0;color:#d8e0ee}
+main{max-width:1180px;margin:24px auto;padding:0 18px 50px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button,.btn{border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer;background:var(--navy);color:white}
+button.secondary,.btn.secondary{background:#e8edf5;color:var(--navy)}
+button.gold{background:var(--gold);color:#17213a}
+button.danger{background:#fff0f0;color:var(--red)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.panel,.card,.stat{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 3px 12px #1827460a}
+.panel{margin-bottom:16px}.panel h2{margin:0 0 12px;font-size:19px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.stat small{display:block;color:var(--muted)}.stat strong{font-size:26px;color:var(--navy)}
+label{display:block;font-weight:700;font-size:13px;margin:10px 0 5px}
+input,select{width:100%;padding:10px 11px;border:1px solid #cfd7e4;border-radius:8px;font:inherit;background:white;color:var(--ink)}
+input[type=file]{padding:8px}
+.hint{font-size:12px;color:var(--muted);margin-top:5px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:700px}
+th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);font-size:13px}
+th{color:#566174;background:#f8f9fc}
+.pill{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:bold;background:#eef2f8}
+.pill.valid{background:#e6f6ef;color:#11734e}.pill.invalid{background:#fff0f0;color:#ad3535}
+.participant{border:1px solid var(--line);border-radius:12px;padding:15px;margin:12px 0;background:#fff}
+.participant h3{margin:0 0 4px}.participant .meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.scoregrid{display:grid;grid-template-columns:repeat(7,minmax(90px,1fr));gap:8px;margin-top:12px}
+.scoregrid label{font-size:11px}.scoregrid select{padding:8px}
+.judgebox{border-top:1px dashed var(--line);margin-top:12px;padding-top:8px}
+.hidden{display:none!important}.note{background:#fff8e8;border:1px solid #f0dfb6;padding:12px;border-radius:10px;font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+a{color:#254d91;overflow-wrap:anywhere}
+@media(max-width:800px){.grid{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}.scoregrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}main{padding-left:12px;padding-right:12px}.panel{padding:14px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="eyebrow">Dashboard Penyelenggara & Juri</div>
+ <h1>Seleksi Kartu Ucapan Digital</h1>
+ <p>Penilaian karya peserta kelas “Kenalan dengan Claude AI”</p>
+</header>
+<main>
+ <div class="note"><b>Cara kerja:</b> kumpulkan karya peserta melalui Google Form. Unduh respons sebagai CSV, lalu impor ke dashboard ini. Dashboard menghitung nilai dan peringkat; juri tetap memeriksa karya secara langsung.</div>
+ <div class="tabs" style="margin-top:16px">
+  <button onclick="showTab('data')">Data Peserta</button>
+  <button class="secondary" onclick="showTab('nilai')">Penilaian Juri</button>
+  <button class="secondary" onclick="showTab('peringkat')">Peringkat & Finalis</button>
+  <button class="secondary" onclick="showTab('panduan')">Panduan</button>
+ </div>
+
+ <section id="tab-data">
+  <div class="stats">
+   <div class="stat"><small>Total peserta</small><strong id="total">0</strong></div>
+   <div class="stat"><small>Data valid</small><strong id="valid">0</strong></div>
+   <div class="stat"><small>Sudah dinilai</small><strong id="scored">0</strong></div>
+   <div class="stat"><small>Belum dinilai</small><strong id="unscored">0</strong></div>
+  </div>
+  <div class="panel">
+   <h2>Impor data dari Google Form</h2>
+   <p class="hint">Unduh respons Google Form melalui Google Sheets → File → Download → Comma Separated Values (.csv). Kolom yang dikenali: Nama, Email/Identitas, Link Tiiny.host, Link Instagram. Nama kolom boleh berbeda; kamu bisa tetap menambahkan peserta manual bila impor tidak terbaca.</p>
+   <label>File CSV respons peserta</label><input type="file" id="csvFile" accept=".csv">
+   <div class="actions"><button onclick="importCSV()">Impor CSV</button><button class="secondary" onclick="downloadTemplate()">Unduh template CSV</button></div>
+  </div>
+  <div class="panel">
+   <h2>Tambah peserta secara manual</h2>
+   <div class="grid">
+    <div><label>Nama peserta *</label><input id="pname" placeholder="Nama lengkap"></div>
+    <div><label>Email / identitas</label><input id="pcontact" placeholder="Email atau username"></div>
+    <div><label>Status pemeriksaan</label><select id="pstatus"><option value="Valid">Valid</option><option value="Perlu diperiksa">Perlu diperiksa</option><option value="Tidak valid">Tidak valid</option></select></div>
+    <div><label>Link kartu Tiiny.host *</label><input id="ptiiny" placeholder="https://..."></div>
+    <div><label>Link video Instagram</label><input id="pinsta" placeholder="https://..."></div>
+   </div>
+   <div class="actions"><button onclick="addParticipant()">Simpan peserta</button></div>
+  </div>
+  <div class="panel">
+   <h2>Daftar peserta</h2>
+   <div class="actions"><button class="secondary" onclick="exportBackup()">Backup data (JSON)</button><button class="secondary" onclick="exportResults()">Unduh hasil (CSV)</button><label class="btn secondary" style="display:inline-flex;align-items:center;gap:8px">Pulihkan backup JSON<input type="file" id="jsonFile" accept=".json" style="display:none" onchange="importBackup(event)"></label></div>
+   <div id="participantList"></div>
+  </div>
+ </section>
+
+ <section id="tab-nilai" class="hidden">
+  <div class="panel">
+   <h2>Penilaian juri</h2>
+   <p class="hint">Masukkan skor 1–5 untuk setiap aspek. Tiga kolom juri disediakan; jika hanya memakai satu atau dua juri, biarkan kolom juri yang tidak digunakan kosong. Nilai akhir adalah rata-rata nilai juri yang mengisi skor.</p>
+   <div class="note">Bobot: Kreativitas 20, Visual 15, Interaktif 20, Isi ucapan 15, Kenyamanan 10, Eksplorasi Claude 10, Dokumentasi 10. Total 100 poin.</div>
+  </div>
+  <div id="scoringList"></div>
+ </section>
+
+ <section id="tab-peringkat" class="hidden">
+  <div class="stats">
+   <div class="stat"><small>Finalis utama</small><strong id="top5">0</strong></div>
+   <div class="stat"><small>Tambahan finalis</small><strong id="top10">0</strong></div>
+   <div class="stat"><small>Ambang tambahan</small><strong>75</strong></div>
+   <div class="stat"><small>Skor maksimum</small><strong>100</strong></div>
+  </div>
+  <div class="panel"><h2>Peringkat peserta valid</h2><p class="hint">Peringkat hanya menampilkan peserta berstatus Valid yang sudah mendapat nilai. Lima peringkat teratas menjadi finalis utama. Peringkat 6–10 dapat menjadi finalis tambahan jika nilai minimal 75.</p><div id="rankingList"></div></div>
+ </section>
+
+ <section id="tab-panduan" class="hidden">
+  <div class="panel">
+   <h2>Formulir yang perlu dibuat peserta</h2>
+   <ol>
+    <li>Nama lengkap peserta</li><li>Email atau username Instagram</li><li>Link kartu ucapan digital Tiiny.host</li><li>Link video screen recording yang diunggah ke Instagram</li><li>Centang pernyataan bahwa karya dibuat untuk tugas kelas dan tautannya dapat diperiksa juri</li>
+   </ol>
+   <p>Jangan meminta peserta mengisi skor penilaian. Kolom skor hanya untuk juri.</p>
+   <h2>Aturan seleksi</h2>
+   <ul><li>Periksa tautan dan kesesuaian tema terlebih dahulu.</li><li>Juri menilai karya menggunakan skala 1–5 untuk setiap aspek.</li><li>Dashboard menghitung skor berbobot dan rata-rata antarjuri.</li><li>Jumlah finalis maksimal 10: lima utama dan hingga lima tambahan dengan nilai minimal 75.</li><li>Jumlah suka, views, komentar, dan followers Instagram tidak masuk penilaian.</li></ul>
+   <div class="note"><b>Penyimpanan:</b> data tersimpan di browser/perangkat yang sedang digunakan. Ekspor backup JSON secara berkala. Untuk kerja beberapa juri dari perangkat berbeda, setiap juri perlu mengisi salinan data masing-masing atau gunakan Google Sheets bersama sebagai sumber nilai.</div>
+  </div>
+ </section>
+</main>
+<footer>Dashboard lokal • Seleksi Kartu Ucapan Digital</footer>
+<script>
+const weights=[20,15,20,15,10,10,10];
+const aspects=['Kreativitas','Visual','Interaktif','Isi ucapan','Kenyamanan','Eksplorasi Claude','Dokumentasi'];
+const KEY='dashboard_kartu_digital_v1';
+let people=JSON.parse(localStorage.getItem(KEY)||'[]');
+function save(){localStorage.setItem(KEY,JSON.stringify(people));renderAll()}
+function uid(){return 'P'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function showTab(t){['data','nilai','peringkat','panduan'].forEach(x=>document.getElementById('tab-'+x).classList.toggle('hidden',x!==t));document.querySelectorAll('.tabs button').forEach((b,i)=>b.className=['data','nilai','peringkat','panduan'][i]===t?'':'secondary')}
+function addParticipant(){let name=document.getElementById('pname').value.trim(),tiiny=document.getElementById('ptiiny').value.trim();if(!name||!tiiny){alert('Nama dan link Tiiny.host wajib diisi.');return}
+people.push({id:uid(),name,contact:document.getElementById('pcontact').value.trim(),tiiny,insta:document.getElementById('pinsta').value.trim(),status:document.getElementById('pstatus').value,scores:[[],[],[]]});
+['pname','pcontact','ptiiny','pinsta'].forEach(id=>document.getElementById(id).value='');save()}
+function scoreOf(p){let totals=[];p.scores.forEach(s=>{if(s.length===7&&s.every(v=>v!==null&&v!==undefined&&Number(v)>=1&&Number(v)<=5)){totals.push(s.reduce((sum,v,i)=>sum+Number(v)/5*weights[i],0))}});return totals.length?totals.reduce((a,b)=>a+b,0)/totals.length:null}
+function renderAll(){let valid=people.filter(p=>p.status==='Valid'),scored=valid.filter(p=>scoreOf(p)!==null);document.getElementById('total').textContent=people.length;document.getElementById('valid').textContent=valid.length;document.getElementById('scored').textContent=scored.length;document.getElementById('unscored').textContent=valid.length-scored.length;
+document.getElementById('participantList').innerHTML=people.length?people.map(p=>`<div class="participant"><h3>${esc(p.name)} <span class="pill ${p.status==='Valid'?'valid':p.status==='Tidak valid'?'invalid':''}">${esc(p.status)}</span></h3><div class="meta">${esc(p.contact||'Tanpa email/identitas')}<br>Kartu: ${link(p.tiiny)}<br>Instagram: ${link(p.insta||'')}</div><div class="actions"><button class="secondary" onclick="changeStatus('${p.id}')">Ubah status</button><button class="danger" onclick="removePerson('${p.id}')">Hapus</button></div></div>`).join(''):'<p class="hint">Belum ada peserta. Tambahkan manual atau impor CSV.</p>';
+renderScoring();renderRanking()}
+function renderScoring(){let list=people.filter(p=>p.status==='Valid');document.getElementById('scoringList').innerHTML=list.length?list.map(p=>`<div class="participant"><h3>${esc(p.name)}</h3><div class="meta">Buka karya: ${link(p.tiiny)} &nbsp; | &nbsp; Video: ${link(p.insta||'')}</div>${[0,1,2].map(j=>`<div class="judgebox"><b>Juri ${j+1}</b><div class="scoregrid">${aspects.map((a,i)=>`<div><label>${a} (${weights[i]}%)</label><select onchange="setScore('${p.id}',${j},${i},this.value)"><option value="">–</option>${[1,2,3,4,5].map(n=>`<option value="${n}" ${p.scores[j]?.[i]===n?'selected':''}>${n}</option>`).join('')}</select></div>`).join('')}</div></div>`).join('')}<p><b>Nilai akhir: ${scoreOf(p)===null?'Belum lengkap':scoreOf(p).toFixed(2)+'/100'}</b></p></div>`).join(''):'<div class="panel">Belum ada peserta berstatus Valid.</div>'}
+function setScore(id,j,i,v){let p=people.find(x=>x.id===id);if(!p.scores[j])p.scores[j]=[];if(v===''){p.scores[j][i]=null}else p.scores[j][i]=Number(v);save()}
+function renderRanking(){let ranked=people.filter(p=>p.status==='Valid'&&scoreOf(p)!==null).sort((a,b)=>scoreOf(b)-scoreOf(a));let main=ranked.slice(0,5),extra=ranked.slice(5,10).filter(p=>scoreOf(p)>=75);document.getElementById('top5').textContent=main.length;document.getElementById('top10').textContent=main.length+extra.length;
+document.getElementById('rankingList').innerHTML=ranked.length?`<div class="tablewrap"><table><thead><tr><th>Rank</th><th>Nama</th><th>Nilai</th><th>Status seleksi</th><th>Karya</th></tr></thead><tbody>${ranked.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}</td><td><b>${scoreOf(p).toFixed(2)}</b></td><td>${i<5?'<span class="pill valid">Finalis utama</span>':i<10&&scoreOf(p)>=75?'<span class="pill">Finalis tambahan</span>':'—'}</td><td>${link(p.tiiny)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">Belum ada peserta valid yang sudah dinilai lengkap.'}
+function changeStatus(id){let p=people.find(x=>x.id===id);let s=prompt('Ketik: Valid / Perlu diperiksa / Tidak valid',p.status);if(['Valid','Perlu diperiksa','Tidak valid'].includes(s)){p.status=s;save()}}
+function removePerson(id){if(confirm('Hapus data peserta ini?')){people=people.filter(p=>p.id!==id);save()}}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function link(u){if(!u)return 'Belum ada';let safe=/^https?:\/\//i.test(u)?u:'#';return `<a href="${esc(safe)}" target="_blank" rel="noopener">${esc(u)}</a>`}
+function parseCSV(text){let rows=[],row=[],cell='',q=false;for(let i=0;i<text.length;i++){let c=text[i],n=text[i+1];if(c==='"'&&q&&n==='"'){cell+='"';i++}else if(c==='"')q=!q;else if(c===','&&!q){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(x=>x.trim()))rows.push(row);row=[];cell=''}else cell+=c}row.push(cell);if(row.some(x=>x.trim()))rows.push(row);return rows}
+function findCol(headers,terms){return headers.findIndex(h=>terms.some(t=>h.toLowerCase().includes(t)))}
+async function importCSV(){let f=document.getElementById('csvFile').files[0];if(!f){alert('Pilih file CSV terlebih dahulu.');return}let rows=parseCSV(await f.text());if(rows.length<2){alert('CSV tidak berisi data peserta.');return}let h=rows[0].map(x=>x.trim().toLowerCase());let ni=findCol(h,['nama','name']),ci=findCol(h,['email','identitas','username']),ti=findCol(h,['tiiny','kartu','website','link karya']),ii=findCol(h,['instagram','video','screen recording']);if(ni<0||ti<0){alert('Kolom nama atau link Tiiny.host tidak ditemukan. Gunakan template CSV dashboard atau tambahkan peserta manual.');return}
+let count=0;rows.slice(1).forEach(r=>{let name=(r[ni]||'').trim(),tiiny=(r[ti]||'').trim();if(!name||!tiiny)return;if(people.some(p=>p.name.toLowerCase()===name.toLowerCase()&&p.tiiny===tiiny))return;people.push({id:uid(),name,contact:ci>=0?(r[ci]||'').trim():'',tiiny,insta:ii>=0?(r[ii]||'').trim():'',status:'Perlu diperiksa',scores:[[],[],[]]});count++});save();alert(count+' peserta berhasil diimpor. Status awal: Perlu diperiksa.')}
+function download(name,content,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+function downloadTemplate(){download('template_peserta.csv','nama,email,tiiny_url,instagram_url\nContoh Peserta,contoh@email.com,https://contoh.tiiny.site,https://instagram.com/reel/contoh','text/csv;charset=utf-8')}
+function exportBackup(){download('backup_seleksi_kartu_digital.json',JSON.stringify(people,null,2),'application/json')}
+function importBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let data=JSON.parse(r.result);if(!Array.isArray(data))throw 0;if(confirm('Pulihkan backup? Data saat ini akan diganti.')){people=data;save();alert('Backup berhasil dipulihkan.')}}catch(err){alert('File backup tidak valid.')}};r.readAsText(f)}
+function exportResults(){let ranked=people.map(p=>({p,score:scoreOf(p)})).filter(x=>x.p.status==='Valid').sort((a,b)=>(b.score??-1)-(a.score??-1));let rows=[['Peringkat','Nama','Email/Identitas','Status','Nilai Akhir','Status Seleksi','Link Tiiny.host','Link Instagram']];ranked.forEach((x,i)=>rows.push([i+1,x.p.name,x.p.contact,x.p.status,x.score===null?'':x.score.toFixed(2),i<5&&x.score!==null?'Finalis utama':i<10&&x.score>=75?'Finalis tambahan':'',x.p.tiiny,x.p.insta]));let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');download('hasil_seleksi_kartu_digital.csv','\ufeff'+csv,'text/csv;charset=utf-8')}
+renderAll();
+</script>
+</body>
+</html>
